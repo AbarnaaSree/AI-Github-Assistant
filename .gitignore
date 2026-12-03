@@ -4,3 +4,10 @@ __pycache__/
 .env
 .pytest_cache/
 .vscode/
+data/
+# Frontend dependencies and build files
+node_modules/
+dist/
+
+# Logs
+*.log

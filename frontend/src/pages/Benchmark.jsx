@@ -1,0 +1,470 @@
+
+import { useEffect, useState } from "react";
+import axios from "axios";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from "recharts";
+import {
+  RefreshCw,
+  Activity,
+  CheckCircle2,
+  Clock,
+  Coins,
+  Wrench,
+  AlertCircle,
+} from "lucide-react";
+
+const API = "http://127.0.0.1:8000";
+
+const formatNumber = (value) =>
+  Number(value || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 2,
+  });
+
+function MetricCard({ icon: Icon, label, value, subtitle, color }) {
+  return (
+    <div className="benchmark-metric">
+      <div className={`benchmark-metric-icon ${color}`}>
+        <Icon size={21} />
+      </div>
+      <div>
+        <p>{label}</p>
+        <h2>{value}</h2>
+        <small>{subtitle}</small>
+      </div>
+    </div>
+  );
+}
+
+function ChartCard({ title, description, children }) {
+  return (
+    <section className="benchmark-chart-card">
+      <div className="benchmark-chart-heading">
+        <h2>{title}</h2>
+        <p>{description}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export default function Benchmark() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadBenchmark = async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const response = await axios.get(`${API}/api/benchmark`);
+      setData(response.data);
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        "Unable to retrieve benchmark results."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadBenchmark();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="page-content">
+        <p>Loading benchmark results...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="page-content">
+        <h1>Benchmark</h1>
+        <div className="benchmark-error">
+          <AlertCircle size={20} />
+          <p>{error}</p>
+          <button onClick={loadBenchmark}>Try again</button>
+        </div>
+      </div>
+    );
+  }
+
+  const results = data?.results || [];
+  const summary = data?.summary || {};
+
+  const traditional = summary.traditional || {};
+  const codeMode = summary.code_mode || {};
+
+  const successfulRuns =
+    (traditional.successful_runs || 0) +
+    (codeMode.successful_runs || 0);
+
+  const failedRuns = Math.max(
+    0,
+    (data?.count || 0) - successfulRuns
+  );
+
+  const successfulResults = results.filter(
+    (item) => item.success === true
+  );
+
+  const overallLatency = successfulResults.length
+    ? successfulResults.reduce(
+        (total, item) => total + Number(item.latency_seconds || 0),
+        0
+      ) / successfulResults.length
+    : 0;
+
+  const overallTokens = successfulResults.length
+    ? successfulResults.reduce(
+        (total, item) => total + Number(item.total_tokens || 0),
+        0
+      ) / successfulResults.length
+    : 0;
+
+  const chartData = [
+    {
+      metric: "Latency (sec)",
+      traditional: Number(traditional.average_latency || 0),
+      codeMode: Number(codeMode.average_latency || 0),
+    },
+    {
+      metric: "Tokens",
+      traditional: Number(traditional.average_tokens || 0),
+      codeMode: Number(codeMode.average_tokens || 0),
+    },
+  ];
+
+  const successData = [
+    {
+      mode: "Traditional MCP",
+      successful: traditional.successful_runs || 0,
+      failed: Math.max(
+        0,
+        (traditional.total_runs || 0) -
+        (traditional.successful_runs || 0)
+      ),
+    },
+    {
+      mode: "Code Mode",
+      successful: codeMode.successful_runs || 0,
+      failed: Math.max(
+        0,
+        (codeMode.total_runs || 0) -
+        (codeMode.successful_runs || 0)
+      ),
+    },
+  ];
+
+  const modeLabel = (mode) =>
+    mode === "traditional" ? "Traditional MCP" : "Code Mode";
+
+  const statusLabel = (result) => {
+    if (result.status === "api_error") return "API Error";
+    if (result.status === "execution_error") return "Execution Error";
+    return result.success ? "Success" : "Failed";
+  };
+
+  const statusClass = (result) => {
+    if (result.success) return "status-success";
+    if (result.status === "api_error") return "status-api-error";
+    return "status-failed";
+  };
+
+  return (
+    <div className="page-content benchmark-page">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">PERFORMANCE ANALYTICS</p>
+          <h1>Benchmark Dashboard</h1>
+          <p className="page-description">
+            Compare execution performance between Traditional MCP and Code Mode.
+          </p>
+        </div>
+
+        <button className="refresh-button" onClick={loadBenchmark}>
+          <RefreshCw size={15} />
+          Refresh results
+        </button>
+      </div>
+
+      {results.length === 0 ? (
+        <div className="benchmark-empty">
+          <Activity size={30} />
+          <h2>No benchmark results yet</h2>
+          <p>
+            Run your benchmark script to generate results. They will
+            automatically appear here.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="benchmark-summary-grid">
+            <MetricCard
+              icon={Activity}
+              label="Total Runs"
+              value={data.count}
+              subtitle="Recorded benchmark attempts"
+              color="purple"
+            />
+            <MetricCard
+              icon={CheckCircle2}
+              label="Successful Runs"
+              value={successfulRuns}
+              subtitle={`${formatNumber(
+                data.count ? successfulRuns / data.count * 100 : 0
+              )}% overall success rate`}
+              color="green"
+            />
+            <MetricCard
+              icon={Clock}
+              label="Average Latency"
+              value={`${formatNumber(overallLatency)}s`}
+              subtitle="Successful runs only"
+              color="blue"
+            />
+            <MetricCard
+              icon={Coins}
+              label="Average Tokens"
+              value={formatNumber(overallTokens)}
+              subtitle="Successful runs only"
+              color="orange"
+            />
+          </div>
+
+          <div className="benchmark-section-heading">
+            <div>
+              <p className="eyebrow">PERFORMANCE COMPARISON</p>
+              <h2>Execution Metrics</h2>
+            </div>
+          </div>
+
+          <div className="benchmark-charts-grid">
+            <ChartCard
+              title="Average Latency"
+              description="Average execution time in seconds"
+            >
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={[chartData[0]]}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="metric" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar
+                    dataKey="traditional"
+                    name="Traditional MCP"
+                    fill="#4389dc"
+                    radius={[5, 5, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="codeMode"
+                    name="Code Mode"
+                    fill="#7565dc"
+                    radius={[5, 5, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+
+            <ChartCard
+              title="Average Token Usage"
+              description="Average total tokens per successful run"
+            >
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={[chartData[1]]}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="metric" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar
+                    dataKey="traditional"
+                    name="Traditional MCP"
+                    fill="#4389dc"
+                    radius={[5, 5, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="codeMode"
+                    name="Code Mode"
+                    fill="#7565dc"
+                    radius={[5, 5, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+
+            <ChartCard
+              title="Successful vs Failed Runs"
+              description="Execution outcomes by MCP approach"
+            >
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={successData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="mode" />
+                  <YAxis allowDecimals={false} />
+                  <Tooltip />
+                  <Legend />
+                  <Bar
+                    dataKey="successful"
+                    name="Successful"
+                    fill="#20a777"
+                    radius={[5, 5, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="failed"
+                    name="Failed"
+                    fill="#e58b86"
+                    radius={[5, 5, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartCard>
+
+            <section className="benchmark-chart-card">
+              <div className="benchmark-chart-heading">
+                <h2>MCP Tool Calls</h2>
+                <p>Total tool calls recorded for each approach</p>
+              </div>
+
+              <div className="tool-call-comparison">
+                <div className="tool-call-item">
+                  <div className="tool-call-top">
+                    <span>Traditional MCP</span>
+                    <strong>{traditional.total_tool_calls || 0}</strong>
+                  </div>
+                  <div className="tool-call-track">
+                    <div
+                      className="tool-call-fill traditional-fill"
+                      style={{
+                        width: `${
+                          Math.max(
+                            Number(traditional.total_tool_calls || 0),
+                            Number(codeMode.total_tool_calls || 0)
+                          )
+                            ? Number(traditional.total_tool_calls || 0) /
+                              Math.max(
+                                Number(traditional.total_tool_calls || 0),
+                                Number(codeMode.total_tool_calls || 0)
+                              ) * 100
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="tool-call-item">
+                  <div className="tool-call-top">
+                    <span>Code Mode</span>
+                    <strong>{codeMode.total_tool_calls || 0}</strong>
+                  </div>
+                  <div className="tool-call-track">
+                    <div
+                      className="tool-call-fill code-fill"
+                      style={{
+                        width: `${
+                          Math.max(
+                            Number(traditional.total_tool_calls || 0),
+                            Number(codeMode.total_tool_calls || 0)
+                          )
+                            ? Number(codeMode.total_tool_calls || 0) /
+                              Math.max(
+                                Number(traditional.total_tool_calls || 0),
+                                Number(codeMode.total_tool_calls || 0)
+                              ) * 100
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="tool-call-note">
+                <Wrench size={15} />
+                Tool calls include attempts recorded in the CSV,
+                including unsuccessful runs.
+              </div>
+            </section>
+          </div>
+
+          <div className="benchmark-section-heading">
+            <div>
+              <p className="eyebrow">RUN HISTORY</p>
+              <h2>Detailed Benchmark Results</h2>
+            </div>
+            <span className="count-badge">{results.length} records</span>
+          </div>
+
+          <section className="benchmark-table-card">
+            <div className="benchmark-table-wrap">
+              <table className="benchmark-table">
+                <thead>
+                  <tr>
+                    <th>Mode</th>
+                    <th>Task</th>
+                    <th>Run</th>
+                    <th>Status</th>
+                    <th>Latency</th>
+                    <th>Tool Calls</th>
+                    <th>Total Tokens</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {results.map((result, index) => (
+                    <tr key={`${result.mode}-${result.task}-${result.repetition}-${index}`}>
+                      <td>{modeLabel(result.mode)}</td>
+                      <td>{result.task}</td>
+                      <td>{result.repetition}</td>
+                      <td>
+                        <span className={`benchmark-status ${statusClass(result)}`}>
+                          {result.success && <CheckCircle2 size={12} />}
+                          {!result.success && <AlertCircle size={12} />}
+                          {statusLabel(result)}
+                        </span>
+                      </td>
+                      <td>{formatNumber(result.latency_seconds)}s</td>
+                      <td>{result.mcp_tool_calls}</td>
+                      <td>{formatNumber(result.total_tokens)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <div className="benchmark-disclaimer">
+            <AlertCircle size={17} />
+            <div>
+              <strong>How to interpret these results</strong>
+              <p>
+                Latency and token averages use successful runs only.
+                Failed attempts are shown separately and are not treated
+                as completed executions. Token counts depend on the
+                provider's usage reporting.
+              </p>
+              <p>
+                Current failed records without a specific error classification
+                are displayed as failed or execution errors; they should not
+                be assumed to represent MCP performance.
+              </p>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
