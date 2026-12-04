@@ -14,6 +14,7 @@ from src.github_client.client import GitHubClient
 from src.traditional_mcp.server import mcp as traditional_server
 from src.code_mode.server import mcp as code_mode_server
 
+
 OWNER = "AbarnaaSree"
 REPO = "AI-Github-Assistant"
 
@@ -33,6 +34,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 # Persistent activity history
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -59,9 +61,11 @@ def save_activity_history(activities):
 
 activity_history = load_activity_history()
 
+
 class ChatRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=2000)
     mode: Literal["traditional", "code_mode"] = "traditional"
+
 
 @app.get("/api/health")
 def health():
@@ -69,6 +73,7 @@ def health():
         "status": "healthy",
         "application": "GitHub MCP Assistant",
     }
+
 
 @app.get("/api/dashboard")
 def dashboard():
@@ -82,7 +87,6 @@ def dashboard():
                 OWNER, REPO, state="open", per_page=10
             )
 
-
         recent_commits = [
             {
                 "sha": commit.get("sha", "")[:7],
@@ -92,7 +96,6 @@ def dashboard():
             }
             for commit in commits
         ]
-
 
         return {
             "repository": {
@@ -116,6 +119,7 @@ def dashboard():
             status_code=502,
             detail=f"Could not retrieve GitHub dashboard data: {exc}",
         )
+
 
 @app.post("/api/chat")
 async def chat(request: ChatRequest):
@@ -206,12 +210,14 @@ async def chat(request: ChatRequest):
             detail=error_message,
         )
 
+
 @app.get("/api/activity")
 def get_activity():
     return {
         "count": len(activity_history),
         "activities": activity_history,
     }
+
 
 @app.get("/api/benchmark")
 def get_benchmark():
@@ -233,13 +239,14 @@ def get_benchmark():
         with results_file.open(
             "r",
             newline="",
-            encoding="utf-8",
+            encoding="utf-8-sig",
         ) as file:
             rows = list(csv.DictReader(file))
 
+        # Convert CSV values into appropriate data types.
         for row in rows:
             row["success"] = (
-                row.get("success", "").lower() == "true"
+                row.get("success", "").strip().lower() == "true"
             )
 
             for key in (
@@ -254,10 +261,14 @@ def get_benchmark():
             ):
                 row[key] = float(row.get(key) or 0)
 
-            row["status"] = row.get(
-                "status",
-                "success" if row["success"] else "execution_error",
-            )
+            # Preserve existing classifications.
+            # Older CSV files without status are supported too.
+            row["status"] = (
+                row.get("status") or
+                ("success" if row["success"] else "execution_error")
+            ).strip().lower()
+
+            row["error_message"] = row.get("error_message", "")
 
         summary = {}
 
@@ -285,41 +296,75 @@ def get_benchmark():
                 if row["status"] == "success"
             ]
 
+            execution_errors = [
+                row for row in mode_rows
+                if row["status"] == "execution_error"
+            ]
+
+            provider_errors = [
+                row for row in mode_rows
+                if row["status"] in (
+                    "provider_error",
+                    "api_error",
+                )
+            ]
+
+            evaluated_runs = (
+                len(successful) + len(execution_errors)
+            )
+
             summary[mode] = {
                 "total_runs": len(mode_rows),
+
+                "evaluated_runs": evaluated_runs,
+
                 "successful_runs": len(successful),
+
+                # Provider errors are excluded from the success-rate
+                # denominator because those runs were not evaluated.
                 "success_rate": (
                     round(
-                        len(successful) / len(mode_rows) * 100, 2
+                        len(successful) / evaluated_runs * 100,
+                        2,
                     )
-                    if mode_rows else 0
+                    if evaluated_runs else None
                 ),
+
                 "average_latency": (
                     round(
-                        sum(r["latency_seconds"] for r in successful)
-                        / len(successful),
+                        sum(
+                            row["latency_seconds"]
+                            for row in successful
+                        ) / len(successful),
                         2,
                     )
                     if successful else 0
                 ),
+
                 "average_tokens": (
                     round(
-                        sum(r["total_tokens"] for r in successful)
-                        / len(successful),
+                        sum(
+                            row["total_tokens"]
+                            for row in successful
+                        ) / len(successful),
                         2,
                     )
                     if successful else 0
                 ),
+
                 "total_tool_calls": sum(
-                    r["mcp_tool_calls"] for r in mode_rows
+                    row["mcp_tool_calls"]
+                    for row in mode_rows
                 ),
-                "api_errors": sum(
-                    r["status"] == "api_error" for r in mode_rows
-                ),
-                "execution_errors": sum(
-                    r["status"] == "execution_error"
-                    for r in mode_rows
-                ),
+
+                "provider_errors": len(provider_errors),
+
+                # Retained for compatibility with existing frontend code.
+                "api_errors": len(provider_errors),
+
+                "execution_errors": len(execution_errors),
+
+                "unevaluated_runs": len(provider_errors),
             }
 
         return {

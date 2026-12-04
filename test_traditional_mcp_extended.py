@@ -37,21 +37,26 @@ async def main():
 
         # List pull requests
         result = await client.call_tool(
-            "get_commits",
-            {"owner": OWNER, "repo": REPO, "per_page": 3},
+            "list_pull_requests",
+            {"owner": OWNER, "repo": REPO, "state": "open", "per_page": 3},
         )
-        print("\nRecent commits:", result.data["count"])
 
-        for commit in result.data["commits"]:
-            print("-", commit["message"].splitlines()[0])
+        pull_requests = result.data["pull_requests"]
+        print("\nOpen pull requests:", result.data["count"])
+
+        for pr in pull_requests:
+            print("-", pr["title"])
 
         # Recent commits
         result = await client.call_tool(
             "get_commits",
             {"owner": OWNER, "repo": REPO, "per_page": 3},
         )
-        print("\nRecent commits:", len(result.data))
-        for commit in result.data["commits"]:
+
+        commits = result.data["commits"]
+        print("\nRecent commits:", result.data["count"])
+
+        for commit in commits:
             print("-", commit["message"].splitlines()[0])
 
         # Contributors
@@ -59,9 +64,11 @@ async def main():
             "get_contributors",
             {"owner": OWNER, "repo": REPO},
         )
+
+        contributors = result.data["contributors"]
         print("\nContributors:", result.data["count"])
 
-        for contributor in result.data["contributors"]:
+        for contributor in contributors:
             print("-", contributor["username"])
 
 

@@ -57,12 +57,26 @@ FIELDNAMES = [
 def classify_error(exc):
     status_code = getattr(exc, "status_code", None)
     message = str(exc).lower()
+    exception_module = type(exc).__module__
 
-    if status_code == 429 or "rate limit" in message:
-        return "api_error"
+    # Errors originating from the OpenRouter/OpenAI client.
+    if exception_module.startswith("openai"):
+        return "provider_error"
+
+    # Provider authentication, quota, timeout and server errors.
+    if status_code in {401, 403, 408, 409, 429}:
+        return "provider_error"
 
     if status_code is not None and status_code >= 500:
-        return "api_error"
+        return "provider_error"
+
+    if any(term in message for term in [
+        "openrouter",
+        "rate limit",
+        "insufficient_quota",
+        "openrouter_api_key",
+    ]):
+        return "provider_error"
 
     return "execution_error"
 
@@ -204,9 +218,9 @@ def print_summary(results):
             if row["status"] == "success"
         ]
 
-        api_errors = [
+        provider_errors = [
             row for row in mode_results
-            if row["status"] == "api_error"
+            if row["status"] == "provider_error"
         ]
 
         execution_errors = [
@@ -228,7 +242,7 @@ def print_summary(results):
         print(f"\n{mode_name}")
         print("-" * 40)
         print(f"Successful tasks: {len(successful)}/{len(mode_results)}")
-        print(f"API errors: {len(api_errors)}")
+        print(f"Provider errors: {len(provider_errors)}")
         print(f"Execution errors: {len(execution_errors)}")
 
         if latencies:

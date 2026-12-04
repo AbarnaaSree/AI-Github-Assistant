@@ -40,7 +40,7 @@ export default function ActivityHistory() {
     } catch (err) {
       setError(
         err.response?.data?.detail ||
-        "Unable to retrieve activity history."
+          "Unable to retrieve activity history."
       );
     } finally {
       setLoading(false);
@@ -106,9 +106,7 @@ export default function ActivityHistory() {
       </div>
 
       {loading ? (
-        <div className="activity-empty">
-          Loading activity history...
-        </div>
+        <div className="activity-empty">Loading activity history...</div>
       ) : error ? (
         <div className="activity-error">
           <AlertCircle size={20} />
@@ -119,15 +117,14 @@ export default function ActivityHistory() {
         <div className="activity-empty">
           <MessageSquare size={30} />
           <h3>No activities found</h3>
-          <p>
-            Your completed assistant interactions will appear here.
-          </p>
+          <p>Your assistant interactions will appear here.</p>
         </div>
       ) : (
         <div className="activity-list">
           {filteredActivities.map((item, index) => {
             const metrics = item.metrics || {};
             const isExpanded = expanded === index;
+            const isFailed = item.status === "failed";
 
             return (
               <section
@@ -162,8 +159,20 @@ export default function ActivityHistory() {
                     <h3>{item.prompt}</h3>
 
                     <div className="activity-card-bottom">
+                      <span
+                        className={`activity-status ${
+                          isFailed ? "status-failed" : "status-success"
+                        }`}
+                      >
+                        {isFailed ? (
+                          <AlertCircle size={13} />
+                        ) : (
+                          <CheckCircle2 size={13} />
+                        )}
+                        {isFailed ? "Failed" : "Success"}
+                      </span>
+
                       <span>
-                        <CheckCircle2 size={13} />
                         {metrics.mcp_tool_calls ?? 0} tool calls
                       </span>
 
@@ -190,11 +199,27 @@ export default function ActivityHistory() {
 
                 {isExpanded && (
                   <div className="activity-details">
+                    <h4>Execution Status</h4>
+                    <p className={isFailed ? "status-failed" : "status-success"}>
+                      {isFailed ? "Request failed" : "Request completed successfully"}
+                    </p>
+
+                    {isFailed && item.error_message && (
+                      <>
+                        <h4>Error Details</h4>
+                        <div className="activity-error-message">
+                          {item.error_message}
+                        </div>
+                      </>
+                    )}
+
                     <h4>Assistant Response</h4>
                     <div className="activity-response">
                       {typeof item.response === "string"
                         ? item.response
-                        : JSON.stringify(item.response, null, 2)}
+                        : item.response
+                          ? JSON.stringify(item.response, null, 2)
+                          : "No assistant response was recorded."}
                     </div>
 
                     <h4>Execution Metrics</h4>
