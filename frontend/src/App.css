@@ -1922,3 +1922,271 @@
   font-size: 12px;
   line-height: 1.5;
 }
+
+/* AI Assistant response redesign */
+.redesigned-chat-panel {
+  box-shadow: 0 5px 24px rgba(35, 38, 70, 0.035);
+}
+
+.chat-header-mode,
+.response-mode {
+  margin-left: auto;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #f0eeff;
+  color: #6555d9;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .4px;
+}
+
+.redesigned-chat-messages {
+  background: #fcfcff;
+}
+
+.redesigned-message-content {
+  max-width: 92%;
+  width: 100%;
+}
+
+.redesigned-bubble.assistant {
+  width: 100%;
+  padding: 20px 22px;
+  background: #ffffff;
+  border: 1px solid #e9e9f2;
+  border-radius: 5px 13px 13px 13px;
+  box-shadow: 0 3px 12px rgba(35, 38, 70, 0.025);
+}
+
+.redesigned-bubble.user {
+  border-radius: 13px 5px 13px 13px;
+}
+
+.markdown-response {
+  color: #444960;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.markdown-response h1,
+.markdown-response h2,
+.markdown-response h3 {
+  color: #292d45;
+  line-height: 1.4;
+  margin: 17px 0 10px;
+}
+
+.markdown-response h1 { font-size: 19px; }
+.markdown-response h2 { font-size: 16px; }
+.markdown-response h3 { font-size: 14px; }
+
+.markdown-response > :first-child { margin-top: 0; }
+.markdown-response > :last-child { margin-bottom: 0; }
+
+.markdown-response p { margin: 9px 0; }
+
+.markdown-response ul,
+.markdown-response ol {
+  padding-left: 23px;
+  margin: 10px 0;
+}
+
+.markdown-response li { margin: 5px 0; }
+
+.markdown-response strong { color: #30344b; }
+
+.markdown-response a {
+  color: #6555d9;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.markdown-response a:hover { text-decoration: underline; }
+
+.markdown-response code {
+  background: #f1efff;
+  color: #6555d9;
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+
+.markdown-response pre {
+  overflow-x: auto;
+  padding: 14px;
+  border-radius: 9px;
+  background: #24243a;
+  color: #f4f2ff;
+}
+
+.markdown-response pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+.markdown-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 15px 0;
+  border: 1px solid #e9e9f2;
+  border-radius: 9px;
+}
+
+.markdown-response table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 11px;
+  text-align: left;
+}
+
+.markdown-response th {
+  background: #f5f4fc;
+  color: #454960;
+  font-weight: 700;
+}
+
+.markdown-response th,
+.markdown-response td {
+  padding: 11px 13px;
+  border-bottom: 1px solid #ededf3;
+}
+
+.markdown-response tr:last-child td { border-bottom: none; }
+
+.redesigned-metrics {
+  gap: 15px;
+  padding: 7px 2px;
+  font-size: 10px;
+}
+
+.redesigned-metrics span {
+  background: #f2f1fa;
+  padding: 6px 9px;
+  border-radius: 6px;
+}
+
+.redesigned-input {
+  background: white;
+}
+
+.redesigned-security {
+  border-color: #dcefe5;
+}
+
+@media (max-width: 600px) {
+  .redesigned-message-content { max-width: 95%; }
+  .redesigned-bubble.assistant { padding: 15px; }
+  .chat-header-mode { display: none; }
+}
+/* Expand AI Assistant workspace */
+.assistant-layout {
+  width: 100%;
+  max-width: 1450px;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 0.85fr);
+  gap: 24px;
+}
+
+.chat-panel,
+.redesigned-chat-panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.redesigned-chat-messages,
+.chat-messages {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .assistant-layout {
+    grid-template-columns: 1fr;
+  }
+} 
+/* Wider AI Assistant workspace */
+.assistant-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 2.2fr) minmax(300px, 0.85fr) !important;
+  width: 100% !important;
+  max-width: none !important;
+  gap: 24px;
+  margin: 0 !important;
+}
+
+.assistant-layout > * {
+  min-width: 0;
+  width: 100%;
+}
+
+.chat-panel,
+.redesigned-chat-panel {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+}
+
+.redesigned-chat-messages,
+.chat-messages {
+  width: 100%;
+  max-width: none;
+}
+/* Remove application width restrictions */
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box;
+}
+
+.app-layout {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+.main-area {
+  width: calc(100% - 250px) !important;
+  max-width: none !important;
+  margin-left: 250px !important;
+  box-sizing: border-box;
+}
+
+.page-content {
+  width: 100%;
+  max-width: none !important;
+  box-sizing: border-box;
+}
+
+/* Full-width chatbot */
+.assistant-layout {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: none !important;
+  gap: 20px;
+}
+
+.assistant-layout > :first-child {
+  width: 100% !important;
+  max-width: none !important;
+}
+
+.chat-panel,
+.redesigned-chat-panel {
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 75vh !important;
+}
+
+.chat-messages,
+.redesigned-chat-messages {
+  max-height: none !important;
+  flex: 1;
+}
